@@ -10,6 +10,7 @@ import OutForDelivery from "./pages/OutForDelivery";
 import DeliveryDetail from "./pages/DeliveryDetail";
 import Customers from "./pages/Customers";
 import CustomerDetail from "./pages/CustomerDetail";
+import Restock from "./pages/Restock";
 import Layout from "./components/Layout";
 
 function ProtectedRoute({ children }) {
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="delivery/:id" element={<DeliveryDetail />} />
           <Route path="customers" element={<Customers />} />
           <Route path="customers/:id" element={<CustomerDetail />} />
+          <Route path="restock" element={<Restock />} />
         </Route>
       </Routes>
     </BrowserRouter>

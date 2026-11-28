@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { APP_VERSION_LABEL } from '../lib/version'
-import { ClipboardList, Package, Truck, Users, LogOut } from 'lucide-react'
+import { ClipboardList, Package, Truck, Users, PackagePlus, LogOut } from 'lucide-react'
 
 function TShirtMark({ size = 15, color = 'white' }) {
   return (
@@ -18,6 +18,7 @@ const links = [
   { to: '/preparing', label: 'Preparing', icon: Package },
   { to: '/delivery',  label: 'Delivery',  icon: Truck },
   { to: '/customers', label: 'Customers', icon: Users },
+  { to: '/restock',   label: 'Re-stock',  icon: PackagePlus },
 ]
 
 const pageTitles = {
@@ -26,9 +27,12 @@ const pageTitles = {
   '/preparing':  'Preparing',
   '/delivery':   'Delivery',
   '/customers':  'Customers',
+  '/restock':    'Re-stock',
 }
 
 const DETAIL_PREFIXES = ['/delivery/', '/preparing/', '/customers/']
+// Pages that manage their own internal scroll panels fill the viewport.
+const FULL_HEIGHT_PREFIXES = ['/restock']
 
 // Shared version badge style — must stay legible on white (the old 9px
 // #cbd5e1 on white was effectively invisible on the deployed app).
@@ -113,6 +117,10 @@ export default function Layout() {
   const isDetailPage = DETAIL_PREFIXES.some((prefix) =>
     location.pathname.startsWith(prefix) && location.pathname.length > prefix.length
   )
+  // Layout Chrome stays the same; only the content area changes for pages
+  // that own their own scrolling (detail pages + Re-stock).
+  const fillsViewport = isDetailPage
+    || FULL_HEIGHT_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))
 
   const pageTitle = pageTitles[location.pathname] ?? "Abella's Dry Goods"
 
@@ -241,7 +249,7 @@ export default function Layout() {
         {/* Page content — the ONLY scroll container on mobile, detail pages handle their own */}
         <main
           id="app-main-scroll"
-          className={isDetailPage
+          className={fillsViewport
             ? 'flex-1 overflow-hidden flex flex-col min-h-0'
             : 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 md:px-6 pt-4'}
           style={{
@@ -249,10 +257,10 @@ export default function Layout() {
             overscrollBehavior: 'contain',
             overscrollBehaviorY: 'contain',
             touchAction: 'pan-y',
-            paddingBottom: isDetailPage ? 0 : 'var(--bottom-nav-space)',
+            paddingBottom: fillsViewport ? 0 : 'var(--bottom-nav-space)',
           }}
         >
-          <div className={isDetailPage ? 'flex-1 min-h-0 flex flex-col' : 'container-app pb-2'}>
+          <div className={fillsViewport ? 'flex-1 min-h-0 flex flex-col' : 'container-app pb-2'}>
             <Outlet />
           </div>
         </main>

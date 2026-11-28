@@ -5,6 +5,7 @@ import {
   ShoppingCart, User, X, MapPin, Trash2, ChevronDown
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { sortSizes } from '../lib/productCatalog'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function formatPeso(n) {
@@ -19,24 +20,6 @@ async function resetSequences() {
 
 const STEPS = ['Customer', 'Items', 'Review']
 const QTY_PRESETS = [0.5, 1, 2, 3]
-
-const SIZE_ORDER = ['xxxs','xxs','xs','s','m','l','xl','xxl','fs']
-
-function sizeRank(size) {
-  if (size == null) return Infinity
-  const s = String(size).toLowerCase().trim()
-  if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s) * 0.001
-  const idx = SIZE_ORDER.indexOf(s)
-  return idx === -1 ? Infinity : idx + 1000
-}
-
-function sortSizes(products) {
-  return [...products].sort((a, b) => {
-    const ra = sizeRank(a.size), rb = sizeRank(b.size)
-    if (ra !== rb) return ra - rb
-    return String(a.size).localeCompare(String(b.size))
-  })
-}
 
 // ── Step Indicator ─────────────────────────────────────────────────────────
 function StepBar({ current }) {
