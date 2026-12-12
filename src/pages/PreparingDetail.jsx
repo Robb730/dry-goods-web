@@ -244,7 +244,7 @@ function ConfirmReadyModal({ items, total, onConfirm, onCancel, loading }) {
               letterSpacing: "0.04em",
             }}
           >
-            Final total
+            Included items total
           </span>
           <span
             style={{
@@ -302,9 +302,14 @@ export default function Preparing() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     async function load() {
       setLoading(true);
       setError(null);
+      // Clear the previous order's items immediately. When navigating between
+      // orders the same component instance is reused, and a stale item list
+      // could otherwise be confirmed against the new order's id.
+      setItems([]);
       try {
         const { data, error: err } = await supabase
           .from("orders")
@@ -322,6 +327,7 @@ export default function Preparing() {
           .eq("id", id)
           .single();
         if (err) throw err;
+        if (cancelled) return;
         setOrder(data);
         setItems(
   (data.order_items ?? []).map((i) => ({
@@ -331,12 +337,13 @@ export default function Preparing() {
   })),
 );
       } catch (e) {
-        setError(e.message);
+        if (!cancelled) setError(e.message);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     load();
+    return () => { cancelled = true; };
   }, [id]);
 
   function updateItem(updated) {
@@ -373,9 +380,12 @@ const allActedOn = neutralCount === 0;
       const itemError = results.find((r) => r.error);
       if (itemError) throw itemError.error;
 
+      // order_total is the full ordered amount (sum of every order item).
+      // Never overwrite it with the fulfilled-only liveTotal here — doing so
+      // makes the desktop "Ready for Delivery" total disagree with its items.
       const { error: orderErr } = await supabase
         .from("orders")
-        .update({ status: "ready_for_delivery", order_total: liveTotal })
+        .update({ status: "ready_for_delivery" })
         .eq("id", id)
         .select();
       if (orderErr) throw orderErr;
